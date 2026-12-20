@@ -1,0 +1,22 @@
+MAYO2 Round-3 structural schedule
+  blocks=(2, 2, 2, 2) guesses=32 domain=145 M_red=18
+  nested fixed sets=[32, 34, 36, 38] multiplicity counts={4: 32, 3: 2, 2: 2, 1: 2}
+
+Gray-code amortized specialization
+  full-map: expected bit ops per guess = 10553.22, log2 = 13.3654
+  full-map stage log2 = 141.3654
+  block-specific: bit ops per guess = 1152, log2 = 10.1699
+  block-specific stage log2 = 138.1699
+
+Total log2 bit operations
+  16-bit convention, no specialization                             2^140.7818
+  16-bit convention, full-map Gray specialization                  2^142.1029
+  16-bit convention, block-specific Gray specialization            2^141.0004
+  36-bit convention, omega=2.81, no specialization                 2^142.2050
+  36-bit convention, omega=2.81, full-map Gray specialization      2^142.8454
+  36-bit convention, omega=2.81, block-specific Gray specialization 2^142.2904
+  36-bit convention, omega=3, full-map Gray specialization         2^143.3528
+  36-bit convention, omega=3, block-specific Gray specialization   2^142.9857
+
+Target: 2^143. 36-bit omega=2.81 full-map result is below target: True
+36-bit omega=3 block-specific result is below target: True

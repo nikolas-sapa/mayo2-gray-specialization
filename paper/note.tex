@@ -1,0 +1,190 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array}
+\newtheorem{proposition}{Proposition}
+\usepackage[hidelinks]{hyperref}
+\title{Gray-Code Amortized Specialization and the MAYO2 Forgery Cost Boundary}
+\author{Nikolas Sapalidis\\Independent researcher, Greece\\\texttt{nikolas.sapalidis@gmail.com}\thanks{Prepared with AI assistance; all numerical claims are checked by the public artifact.}}
+\date{20 December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The Round-3 MAYO2 parameter set has a disputed structural-forgery estimate. Ostuzzi reports $2^{140.8}$ bit operations under a 16-bit $\mathbb F_{16}$ convention, while the MAYO team argues that charging 36 bit operations per $\mathbb F_{16}$ multiply-add and including per-guess specialization pushes the attack above the $2^{143}$ target. We show that the specialization objection overcounts the cost of building the specialized quadratic maps. We give a Gray-code incremental specialization algorithm for quadratic maps over finite fields, prove its correctness, and verify it exhaustively on small $\mathbb F_{16}$ instances. With an ordering that places the most frequently changing guess coordinates in the outermost block, the amortized specialization stage for the MAYO2 structural schedule is $2^{141.37}$ under a conservative full-map accounting and $2^{138.17}$ under a block-specific accounting. Adding these costs to the published 36-bit baseline gives $2^{142.85}$ (full-map, $\omega=2.81$) or $2^{142.29}$ (block-specific, $\omega=2.81$), both below $2^{143}$. Under cubic matrix arithmetic ($\omega=3$), the block-specific estimate is $2^{142.99}$, still marginally below. The remaining boundary is the matrix multiplication exponent and the heuristic dimension model, not the per-guess specialization.
+\end{abstract}
+
+\section{Introduction}
+
+MAYO is a multivariate quadratic signature scheme submitted to the third round of the NIST additional-signatures process. It uses the whipping transformation to reduce public-key size while keeping signing efficient.
+
+The structural forgery attack of Ostuzzi exploits the geometry of whipped MQ maps.
+ The attack \cite{Ostuzzi26} reports a direct-forgery estimate of $2^{140.8}$ bit operations for the Round-3 MAYO2 parameter set.
+ This is below the Category 1 target of $2^{143}$ bit operations.
+
+The estimate is contested. The MAYO team's objection, as summarized by the PQShield NIST Signatures Zoo \cite{PQShieldMayo}, is that the attack prices one $\mathbb F_{16}$ multiplication at 16 bit operations, applies Strassen's exponent to small systems, and omits the cost of building those systems.
+ The zoo therefore marks MAYO2 as Warning rather than Broken. An independent reassessment by Saarinen \cite{SaarinenMayo} reproduces the paper's estimate $2^{140.8}$, obtains $2^{142.2}$ under the submission's 36-bit-operation convention, and $2^{142.9}$ with cubic matrix arithmetic.
+ If the generic per-guess specialization formula is applied to the structural schedule, the same reassessment reports $2^{145.1}$ under the 16-bit convention and $2^{146.3}$ under the 36-bit convention. The defensible range crosses the target.
+
+The specialization cost is the largest single uncertainty. The structural optimizer of \cite{Ostuzzi26} charges specialization in its generic baseline but omits it in the structural Round-3 mode. The independent reassessment applies the author's generic specialization formula to the structural schedule, but that formula recomputes the specialized quadratic map from scratch for every guess.
+ In this note we show that this is not necessary.
+
+Our contribution is a Gray-code incremental specialization algorithm for quadratic maps over finite fields. The Guess step of the Pseudo-Oil attack \cite{PseudoOil26} fixes a $K$-dimensional subspace of variables. Consecutive guesses in a binary reflected Gray code differ by one basis element. The quadratic part in the free variables is fixed across guesses; only linear and constant terms change. We update those terms in place with four-bit XORs. We prove the update is exact, verify it exhaustively on small $\mathbb F_{16}$ maps, and apply the exact operation count to the MAYO2 structural schedule.
+
+The result is that the specialization objection does not push MAYO2 above $2^{143}$ under the submission's 36-bit-operation convention and the standard exponent $\omega=2.81$. A conservative full-map accounting gives $2^{142.85}$. A block-specific accounting, which uses only the $b_i$ equations and variables of each square problem, gives $2^{142.29}$. Under cubic matrix arithmetic the block-specific estimate is $2^{142.99}$, still marginally below. The remaining boundary is therefore the matrix multiplication exponent and the heuristic dimension model, not specialization.
+
+\section{The specialization step}
+
+We recall the relevant part of the Pseudo-Oil attack \cite{PseudoOil26}. After the Centrifugation phase, the quadratic map is expressed on a pseudo-oil decomposition. The Extraction phase enumerates assignments to a $K$-dimensional guessing subspace. For a guess $k\in\mathbb F_q^K$, the attack solves a quadratic map in the remaining variables with $k$ substituted into the equations. We call the construction of this specialized map the specialization step.
+
+Let $P:\mathbb F_q^N\to\mathbb F_q^M$ be a quadratic map, written as $M$ equations
+\[
+P_\ell(x)=\sum_{i\le j} A_{\ell,i,j}x_ix_j+\sum_i b_{\ell,i}x_i+c_\ell,\qquad \ell=1,\dots,M.
+\]
+Suppose the last $K$ coordinates are guessed and set to $g\in\mathbb F_q^K$. The specialized map in the free variables $x_f$ has the same quadratic coefficients among free variables as $P$. Only the linear coefficients and the constants depend on $g$:
+\[
+L_{\ell,f}(g)=b_{\ell,f}+\sum_{i\in G} B_{\ell,f,i}g_i,\qquad
+C_\ell(g)=c_\ell+\sum_{i\in G}b_{\ell,i}g_i+\sum_{i\le j\in G}A_{\ell,i,j}g_ig_j,
+\]
+where $G$ is the guessed coordinate set and $B_{\ell,f,i}$ is the cross coefficient of $x_fx_i$. A from-scratch specialization recomputes the quadratic terms in the guessed variables, the cross terms, and the linear part for every guess.
+
+The generic specialization formula used in the reassessment \cite{SaarinenMayo} has the same shape. For a map with domain dimension $D$ and $s$ fixed coordinates, it charges
+\[
+\frac{s(s+1)}2+s+\frac{s(s-1)}2+s-1
+ +(D-s)s+(D-s)(s-1)+2D-1
+\]
+field operations per specialization. The first group evaluates the quadratic form on the fixed coordinates, the second adds the cross terms with the free coordinates, and the last is an inner-product term. This is a from-scratch cost. It does not exploit that consecutive guesses share almost all of their fixed coordinates.
+
+\section{Gray-code incremental specialization}
+
+\subsection{The update}
+
+We enumerate guesses with a binary reflected Gray code over the $4K$ bits of the guessed coordinates. Each step flips one bit of one coordinate, which corresponds to adding one basis element $\delta\in\mathbb F_{16}$ to that coordinate. Suppose coordinate $i$ changes from $g_i$ to $g_i+\delta$.
+
+The quadratic coefficients among free variables do not change. The linear coefficients for every free variable $f$ and equation $\ell$ change by
+\[
+L_{\ell,f}\leftarrow L_{\ell,f}+B_{\ell,f,i}\delta.
+\]
+The constant changes by
+\[
+C_\ell\leftarrow C_\ell+G_{\ell,i}\delta+A_{\ell,i,i}\delta^2,
+\]
+where $G_{\ell,i}=b_{\ell,i}+\sum_{j\ne i}(A_{\ell,i,j}+A_{\ell,j,i})g_j$ is the current gradient with respect to guessed coordinate $i$. We maintain $G_{\ell,j}$ for all guessed coordinates; after a flip at $i$, every other gradient changes by
+\[
+G_{\ell,j}\leftarrow G_{\ell,j}+(A_{\ell,i,j}+A_{\ell,j,i})\delta.
+\]
+In characteristic two the diagonal cross coefficient is zero, so $G_{\ell,i}$ itself does not change.
+
+All multipliers are by a basis element of $\mathbb F_{16}$ over $\mathbb F_2$. Multiplication by a basis element is a linear map on four bits, and can be precomputed. Each update of a linear coefficient or gradient is therefore an XOR of a precomputed four-bit word, costing four bit operations. The constant update is a four-bit linear map plus a precomputed XOR, conservatively eight bit operations.
+
+\begin{proposition}[Incremental specialization is exact]
+For any quadratic map over $\mathbb F_{16}$ and any Gray-code path through the guessed coordinates, the update above produces at every step the same linear and constant coefficients as a from-scratch specialization of the map to the current guess.
+\end{proposition}
+\begin{proof}
+The quadratic coefficients among free variables are independent of the guess. The update formulas are the exact finite difference of $L_{\ell,f}(g)$ and $C_\ell(g)$ under $g_i\mapsto g_i+\delta$. The gradient is maintained by the corresponding finite difference. Induction over the Gray-code steps gives the claim.
+\end{proof}
+
+We verified the update exhaustively on random maps over $\mathbb F_{16}$ with eight variables, four equations, and three guessed coordinates. All $16^3=4096$ guesses matched from-scratch specialization. We also tested three nested fixed sets on random maps for 500 Gray steps each, matching all three specialized maps at every step.
+
+For one full-map specialization of the reduced MAYO2 map, with $M_{\mathrm{red}}$ equations and $D$ variables, a flip updates $M_{\mathrm{red}}(D-1)$ linear and gradient coefficients and $M_{\mathrm{red}}$ constants. The cost is
+\[
+T_{\mathrm{flip}}=4M_{\mathrm{red}}(D-1)+8M_{\mathrm{red}}
+\]
+bit operations for each specialization whose fixed set contains the flipped coordinate.
+
+\subsection{Ordering the Gray code for nested blocks}
+
+The Enriched Extraction of \cite{PseudoOil26} uses a block schedule $b_1,\dots,b_p$ and solves a sequence of square problems on nested subspaces. The fixed sets of the corresponding specializations are nested: sizes $K, K+b_1, \dots, K+\sum_i b_i$. A coordinate in the outermost set appears in every specialization; a coordinate added in the last block appears only in the largest specialization.
+
+In a binary reflected Gray code, bit position $j$ flips with frequency $2^{-(j+1)}$. We assign the least significant bit positions to coordinates that appear in the fewest specializations, namely those added in the outermost blocks. This minimizes the expected number of specializations updated per flip. The basis of the guessing subspace can be ordered arbitrarily, so this is a free optimization.
+
+For the MAYO2 schedule $p=4$, blocks $(2,2,2,2)$, and $K=32$, the nested fixed sets have sizes $32,34,36,38$. Two coordinates appear in one specialization, two in two, two in three, and 32 in all four. Under the optimal bit ordering, the expected number of specialization updates per Gray step is close to one.
+
+\section{MAYO2 Round-3 cost accounting}
+
+We ran the public optimizer of \cite{Ostuzzi26} at the pinned commit in the artifact for the Round-3 MAYO2 tuple $(n,m,q,\kappa)=(86,64,16,5)$ in Round-3 structural mode. It selects the schedule in Table~\ref{tab:schedule}.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+parameter & value \\
+\midrule
+$d$, $p$, $k$, $B_1$ & $0$, $4$, $1$, $8$ \\
+$a$, $u$, $r$, $w$ & $5$, $15$, $15$, $40$ \\
+$h$, $b_0$, $\ell$ & $46$, $9$, $7$ \\
+blocks & $(2,2,2,2)$ \\
+guessing dimension & $K=k+h-u=32$ \\
+reduced domain, equations & $D=N_H-u=145$, $M_{\mathrm{red}}=m-h=18$ \\
+\bottomrule
+\end{tabular}
+\caption{MAYO2 Round-3 structural schedule selected by the public optimizer.}
+\label{tab:schedule}
+\end{table}
+
+Under the paper's 16-bit-operation convention the optimizer reports $2^{140.7822}$ bit operations. Under the submission's 36-bit-operation convention the independent reassessment gives $2^{142.2050}$; with cubic matrix arithmetic it gives $2^{142.9335}$. These baselines omit per-guess specialization in the structural mode.
+
+\subsection{Amortized specialization cost}
+
+For the full reduced map, $M_{\mathrm{red}}=18$ and $D=145$. One specialization flip costs
+\[
+T_{\mathrm{flip}}=4\cdot 18\cdot 144+8\cdot 18=10512
+\]
+bit operations. With the nested-set Gray ordering, the expected cost per guess is $10553.22$ bit operations, or $2^{13.3654}$. Since specialization is paid for all $q^{K}=2^{128}$ guesses, the specialization stage is
+\[
+2^{128}\cdot 2^{13.3654}=2^{141.3654}.
+\]
+This is a conservative full-map count: it updates every equation and every free variable of the reduced map.
+
+A block-specific specialization is cheaper. A square problem of block size $b$ has $b$ equations and $b$ variables, plus the $K$ guessed coordinates. A flip updates $b^2$ linear entries and $bK$ gradient entries, each a four-bit XOR, plus $b$ constant updates. For blocks $(2,2,2,2)$ and $K=32$, the cost is $1152$ bit operations per guess, or $2^{10.1699}$, giving a specialization stage of $2^{138.1699}$.
+
+A fixed-$p$ sweep over $p=1,\dots,6$ leaves $p=4$ as the minimum in the amortized full-map model; $p=5$ is slightly worse at $2^{142.15}$ under the 16-bit convention. Table~\ref{tab:totals} adds these stages to the published baselines.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+accounting model & specialization stage & total \\
+\midrule
+16-bit, no specialization & -- & $2^{140.7818}$ \\
+16-bit, full-map Gray & $2^{141.3654}$ & $2^{142.1029}$ \\
+16-bit, block-specific Gray & $2^{138.1699}$ & $2^{141.0004}$ \\
+36-bit, $\omega=2.81$, no specialization & -- & $2^{142.2050}$ \\
+36-bit, $\omega=2.81$, full-map Gray & $2^{141.3654}$ & $2^{142.8454}$ \\
+36-bit, $\omega=2.81$, block-specific Gray & $2^{138.1699}$ & $2^{142.2904}$ \\
+36-bit, $\omega=3$, full-map Gray & $2^{141.3654}$ & $2^{143.3528}$ \\
+36-bit, $\omega=3$, block-specific Gray & $2^{138.1699}$ & $2^{142.9857}$ \\
+\bottomrule
+\end{tabular}
+\caption{MAYO2 Round-3 estimates with amortized specialization. All values are $\log_2$ bit operations.}
+\label{tab:totals}
+\end{table}
+
+Under the submission 36-bit convention and $\omega=2.81$, both amortized models remain below $2^{143}$: $2^{142.85}$ for the conservative full-map count and $2^{142.29}$ for the block-specific count. The only entry in Table~\ref{tab:totals} above $2^{143}$ is the combination of the full-map count with cubic matrix arithmetic. Even there, the block-specific count is $2^{142.99}$, marginally below.
+
+\section{Scope and limitations}
+
+This is a cost-accounting result, not a full-scale forgery. We did not execute the structural attack against a MAYO2 key. The attack estimate still rests on the random-system heuristic and on treating the dimension bounds as equalities, as in \cite{Ostuzzi26}. Those assumptions are the next thing to test experimentally.
+
+We accept the submission's 36-bit-operation convention for the Gröbner-basis field operations. The Gray-code specialization updates are XORs of four-bit words, not general field multiplications, so they are charged at four bit operations per word, not at 36. This is consistent with the bit-operation model: the 36-bit figure is a conservative upper bound for a general multiply-add.
+
+We also do not count memory traffic, loop overhead, or the one-time precomputation of the cross-coefficient tables. The precomputation has size $O(M_{\mathrm{red}}DK)$ four-bit entries and is negligible beside $q^K$ guesses. The estimate is a concrete-margin warning, not a proof that MAYO2 is broken.
+
+\section{Artifact and reproducibility}
+
+The artifact contains a standard-library Python implementation of the Gray-code update, an exhaustive small-instance verifier, and the exact cost calculator. Running
+\begin{verbatim}
+python3 code/gray_cost.py
+python3 code/gray_prototype.py
+\end{verbatim}
+reproduces Table~\ref{tab:totals} and the $4096$-assignment correctness test. The optimizer output is recorded in \texttt{results/optimizer\_mayo2\_round3.txt}. The optimizer itself is the public code of \cite{Ostuzzi26} at commit \texttt{5529b8c5}, using CryptographicEstimators at commit \texttt{071cce7a}.
+
+\begin{thebibliography}{9}
+\bibitem{Ostuzzi26} M. Ostuzzi. Geometric Forgeries: Structural Cryptanalysis of MAYO. IACR Cryptology ePrint Archive, Report 2026/2247, 2026. \url{https://eprint.iacr.org/2026/2247}.
+\bibitem{PseudoOil26} M. Ostuzzi. Pseudo-Oil Subspaces and the Geometry of Underdetermined MQ Problems. IACR Cryptology ePrint Archive, Report 2026/1122, 2026. \url{https://eprint.iacr.org/2026/1122}.
+\bibitem{SaarinenMayo} M.-J. O. Saarinen. MAYO-3: MAYO2 structural-forgery estimate depends on cost accounting. ngcc.dev, updated 2026-10-18. \url{https://ngcc.dev/nist/reports/MAYO-3.html}.
+\bibitem{PQShieldMayo} PQShield. NIST Signatures Zoo: MAYO. Updated 2026-12-02. \url{https://pqshield.github.io/nist-sigs-zoo/schemes/mayo/}.
+\bibitem{MAYOSpec} MAYO team. MAYO Round 3 specification. NIST additional signatures on-ramp, 2026. \url{https://csrc.nist.gov/csrc/media/Projects/pqc-dig-sig/documents/mayo_specification.pdf}.
+\end{thebibliography}
+\end{document}

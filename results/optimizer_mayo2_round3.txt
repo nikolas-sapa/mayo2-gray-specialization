@@ -1,0 +1,27 @@
+MAYO cost estimate
+==========================================================
+
+Inputs
+  n = 86    m = 64    q = 16    kappa = 5
+  Mode: Round 3 structure (single target)
+  Emulsifiers: unstructured
+  Linear-map choice: u1 in ker(Lambda)
+
+Best parameters
+  d = 0    p = 4    k = 1    B1 = 8
+  a = 5    u = 15    r = 15    w = 40
+  h = 46    b0 = 9    ell = 7
+  Square-Only equations over GF(q): w - r = 25
+  Blocks: (2, 2, 2, 2)
+
+Estimated cost (bit operations)
+  Centrifugation (one-time)                     2^48.7217
+
+  Repeat q^(h-u) times:                        2^124.0000
+
+  Reduced                                       2^15.3219
+  OV                                            2^12.5857
+  Square-Only                                   2^16.0014
+  Finishing                                    2^-58.0931
+  --------------------------------------------------------
+  TOTAL                                        2^140.7822

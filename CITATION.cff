@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this artifact, please cite it as below."
+title: "Gray-Code Amortized Specialization and the MAYO2 Forgery Cost Boundary"
+authors:
+  - family-names: Sapalidis
+    given-names: Nikolas
+year: 2026
+date-released: 2026-12-20
+version: 0.1.0
+repository-code: "https://github.com/nikolas-sapa/mayo2-gray-specialization"
+url: "https://github.com/nikolas-sapa/mayo2-gray-specialization"
+abstract: >-
+  Gray-code incremental specialization for quadratic maps over finite fields,
+  with exact accounting for the MAYO2 Round-3 structural forgery cost dispute.
+license: CC-BY-4.0
