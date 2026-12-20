@@ -31,7 +31,9 @@ The Round-3 MAYO2 parameter set has a disputed structural-forgery estimate. Ostu
 - `paper/note.tex`: LaTeX source
 - `code/gray_cost.py`: exact cost calculator
 - `code/gray_prototype.py`: GF(16) incremental specialization and exhaustive 4096-assignment test
+- `code/optimisation_gray.py`: patched public optimizer with the Gray specialization stage
 - `results/optimizer_mayo2_round3.txt`: public optimizer output
+- `results/optimizer_gray_output.txt`: full structural re-optimization with the Gray specialization stage
 - `results/gray_cost_output.txt`, `results/gray_prototype_output.txt`: captured outputs
 
 ## Reproduce
