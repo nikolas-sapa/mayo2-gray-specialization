@@ -138,7 +138,7 @@ This is a conservative full-map count: it updates every equation and every free 
 
 A block-specific specialization is cheaper. A square problem of block size $b$ has $b$ equations and $b$ variables, plus the $K$ guessed coordinates. A flip updates $b^2$ linear entries and $bK$ gradient entries, each a four-bit XOR, plus $b$ constant updates. For blocks $(2,2,2,2)$ and $K=32$, the cost is $1152$ bit operations per guess, or $2^{10.1699}$, giving a specialization stage of $2^{138.1699}$.
 
-A fixed-$p$ sweep over $p=1,\dots,6$ leaves $p=4$ as the minimum in the amortized full-map model; $p=5$ is slightly worse at $2^{142.15}$ under the 16-bit convention. Table~\ref{tab:totals} adds these stages to the published baselines.
+A fixed-$p$ sweep over $p=1,\dots,6$ leaves $p=4$ as the minimum in the amortized full-map model; $p=5$ is slightly worse at $2^{142.15}$ under the 16-bit convention. Re-running the full structural search with the Gray-code specialization stage included selects the same schedule and yields $2^{142.1031}$ under the 16-bit convention. Table~\ref{tab:totals} adds these stages to the published baselines.
 
 \begin{table}[h]
 \centering
